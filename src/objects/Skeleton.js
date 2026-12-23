@@ -216,8 +216,8 @@ class Skeleton {
 
 	/**
 	 * Updates the bone matrices from the current world matrices of the bones and
-	 * the bone inverse matrices, and flags the bone texture for upload. This method
-	 * is automatically called by the renderer.
+	 * the bone inverse matrices, and flags the bone texture for upload if a matrix
+	 * has changed. This method is automatically called by the renderer.
 	 */
 	update() {
 
@@ -225,6 +225,8 @@ class Skeleton {
 		const boneInverses = this.boneInverses;
 		const boneMatrices = this.boneMatrices;
 		const boneTexture = this.boneTexture;
+
+		let needsUpdate = false;
 
 		// flatten bone matrices to array
 
@@ -235,11 +237,20 @@ class Skeleton {
 			const matrix = bones[ i ] ? bones[ i ].matrixWorld : _identityMatrix;
 
 			_offsetMatrix.multiplyMatrices( matrix, boneInverses[ i ] );
+
+			for ( let j = 0; j < 16 && needsUpdate === false; j ++ ) {
+
+				needsUpdate = boneMatrices[ i * 16 + j ] !== Math.fround( _offsetMatrix.elements[ j ] );
+
+			}
+
 			_offsetMatrix.toArray( boneMatrices, i * 16 );
 
 		}
 
-		if ( boneTexture !== null ) {
+		// upload the texture only if a bone has moved since the last render call
+
+		if ( boneTexture !== null && needsUpdate === true ) {
 
 			boneTexture.needsUpdate = true;
 
